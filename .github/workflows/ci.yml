@@ -2,9 +2,7 @@ name: Shop quality gates
 
 on:
   push:
-    paths: ['TestingPS/Laba-3/**', '.github/workflows/ci.yml']
   pull_request:
-    paths: ['TestingPS/Laba-3/**', '.github/workflows/ci.yml']
   workflow_dispatch:
     inputs:
       demonstration:
@@ -88,7 +86,11 @@ jobs:
         with: {name: playwright, path: TestingPS/Laba-3/results}
   release-gate:
     needs: e2e
+    if: always()
     runs-on: ubuntu-latest
     steps:
+      - name: Require successful E2E and all preceding stages
+        run: test "${{ needs.e2e.result }}" = "success"
+        working-directory: .
       - run: echo "All gates passed; build is eligible for release. Deployment is not configured."
         working-directory: .
