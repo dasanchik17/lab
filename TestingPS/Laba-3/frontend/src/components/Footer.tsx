@@ -25,11 +25,11 @@ export default function Footer() {
         {/* Divider */}
         <div className="border-t border-white my-4 w-4/5 mx-auto"></div>
 
-        {/* Owner Info */}
+        {/* Attribution for the upstream frontend; see ../SOURCE.md. */}
         <div className="flex justify-center items-center space-x-4 text-sm">
           <div className="flex items-center space-x-1">
             <FaUser />
-            <span>Owned Md Sajid Ansari</span>
+            <span>Original frontend: Md Sajid Ansari</span>
           </div>
           <div className="flex items-center space-x-1">
             <MdVerified />

@@ -1,0 +1,94 @@
+name: Shop quality gates
+
+on:
+  push:
+    paths: ['TestingPS/Laba-3/**', '.github/workflows/ci.yml']
+  pull_request:
+    paths: ['TestingPS/Laba-3/**', '.github/workflows/ci.yml']
+  workflow_dispatch:
+    inputs:
+      demonstration:
+        description: 'Normal pipeline or an intentional gate failure'
+        type: choice
+        options: [normal, unit-failure, low-coverage, security-failure]
+        default: normal
+
+permissions:
+  contents: read
+
+defaults:
+  run:
+    working-directory: TestingPS/Laba-3
+
+jobs:
+  unit-lint-security:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with: {python-version: '3.12'}
+      - uses: actions/setup-node@v4
+        with: {node-version: '22', cache: npm, cache-dependency-path: TestingPS/Laba-3/frontend/package-lock.json}
+      - run: python -m pip install -r requirements.txt
+      - run: npm ci --prefix frontend
+      - run: npm run lint
+      - name: Demonstrate failed unit test
+        if: github.event_name == 'workflow_dispatch' && inputs.demonstration == 'unit-failure'
+        run: python -m pytest demonstrations/failing_test.py -v --junitxml=results/intentional-unit.xml
+      - name: Demonstrate coverage below 80 percent
+        if: github.event_name == 'workflow_dispatch' && inputs.demonstration == 'low-coverage'
+        run: python -m pytest tests/test_api.py::test_public_catalog --cov=backend --cov-fail-under=80 --cov-report=term-missing --cov-report=xml:results/low-coverage.xml
+      - name: Demonstrate High security finding
+        if: github.event_name == 'workflow_dispatch' && inputs.demonstration == 'security-failure'
+        run: python -m bandit demonstrations/insecure_fixture.py.txt -lll -f json -o results/intentional-security.json
+      - run: python -m pytest tests/test_domain.py -v --cov=backend.domain --cov-branch --cov-fail-under=80 --cov-report=html:results/coverage --cov-report=xml:results/coverage.xml --junitxml=results/unit.xml
+      - run: python -m bandit -r backend -lll -f json -o results/bandit.json
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with: {name: unit-coverage-security, path: TestingPS/Laba-3/results}
+  build:
+    needs: unit-lint-security
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: {node-version: '22', cache: npm, cache-dependency-path: TestingPS/Laba-3/frontend/package-lock.json}
+      - run: npm ci --prefix frontend
+      - run: npm run build
+      - uses: actions/upload-artifact@v4
+        with: {name: shop-build, path: TestingPS/Laba-3/frontend/dist}
+  integration:
+    needs: build
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with: {python-version: '3.12'}
+      - run: python -m pip install -r requirements.txt
+      - run: python -m pytest tests/test_api.py -v --junitxml=results/integration.xml
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with: {name: integration, path: TestingPS/Laba-3/results}
+  e2e:
+    needs: integration
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with: {python-version: '3.12'}
+      - uses: actions/setup-node@v4
+        with: {node-version: '22', cache: npm, cache-dependency-path: TestingPS/Laba-3/package-lock.json}
+      - run: python -m pip install -r requirements.txt
+      - run: npm ci
+      - run: npm ci --prefix frontend
+      - run: npx playwright install --with-deps chromium
+      - run: npm run test:e2e
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with: {name: playwright, path: TestingPS/Laba-3/results}
+  release-gate:
+    needs: e2e
+    runs-on: ubuntu-latest
+    steps:
+      - run: echo "All gates passed; build is eligible for release. Deployment is not configured."
+        working-directory: .

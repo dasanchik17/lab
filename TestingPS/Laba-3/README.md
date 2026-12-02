@@ -6,13 +6,13 @@
 
 [Задание](Laba-3.md) · [Источник и изменения](SOURCE.md) · [Page Object](e2e/pages/ShopPage.js) · [E2E-тесты](e2e/shop.spec.js) · [CI](../../.github/workflows/ci.yml)
 
-[![Shop quality gates](https://github.com/d26dodenko/PV-232/actions/workflows/ci.yml/badge.svg?branch=dasania_renat)](https://github.com/d26dodenko/PV-232/actions/workflows/ci.yml)
+[![Shop quality gates](https://github.com/dasanchik17/lab/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/dasanchik17/lab/actions/workflows/ci.yml)
 
-Badge подготовлен для будущей публикации в `dasania_renat`. Успешный запуск GitHub Actions не заявляется: файлы пока локальные.
+Badge относится к приватному проверочному репозиторию `dasanchik17/lab`, ветка `main`. Репозиторий преподавателя не изменяется.
 
 ## Цель и объект
 
-Автоматизировать шесть пользовательских сценариев магазина и подготовить пайплайн с блокирующими quality gates. В исходном файле преподавателя заголовок №4; папка `Laba-3` соответствует порядку трёх работ в предоставленном примере.
+Автоматизировать шесть пользовательских сценариев магазина и подготовить пайплайн с блокирующими quality gates. Номер работы сверён с заданием в основной ветке преподавателя: №3.
 
 Основа интерфейса — React/TypeScript frontend [edgistify-Assignment](https://github.com/Sajid788/edgistify-Assignment), указанный в задании. Локальная адаптация и собственный Flask backend описаны в [SOURCE.md](SOURCE.md). Моки сетевых ответов в E2E не используются: браузер обращается к Vite proxy и реальному HTTP API. Каталог из трёх товаров фиксирован, пользователи, корзины и заказы хранятся в памяти процесса. Реальных платежей и внешних заказов нет.
 
